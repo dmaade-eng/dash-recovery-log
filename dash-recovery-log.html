@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Dash's Recovery Log</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,300&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0f0c;
+    --surface: #141814;
+    --surface2: #1a1e1a;
+    --border: rgba(255,255,255,0.07);
+    --border-strong: rgba(255,255,255,0.12);
+    --text: #e8ede8;
+    --text-dim: #7a8c7a;
+    --text-faint: #3d4d3d;
+    --amber: #f5a623;
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.12);
+    --green-border: rgba(74,222,128,0.25);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.1);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.1);
+    --gold: #d4a847;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+  /* Header */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(12,15,12,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+  }
+  .header-inner { max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-paw {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #4ade80 0%, #16a34a 100%);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 16px rgba(74,222,128,0.2);
+  }
+  .logo-text h1 { font-family: 'Fraunces', serif; font-size: 16px; font-weight: 500; letter-spacing: -0.3px; }
+  .logo-text p { font-size: 10px; color: var(--text-dim); font-family: 'DM Mono', monospace; letter-spacing: 0.05em; }
+  .header-btn {
+    background: var(--green-dim);
+    border: 1px solid var(--green-border);
+    color: var(--green);
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .header-btn:hover { background: rgba(74,222,128,0.2); }
+
+  /* Main */
+  .main { max-width: 480px; margin: 0 auto; padding: 16px 16px 0; }
+
+  /* Day counter */
+  .day-banner {
+    background: linear-gradient(135deg, rgba(74,222,128,0.08) 0%, rgba(74,222,128,0.03) 100%);
+    border: 1px solid var(--green-border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .day-count { font-family: 'Fraunces', serif; font-size: 36px; font-weight: 300; color: var(--green); line-height: 1; }
+  .day-label { font-size: 11px; color: var(--text-dim); margin-top: 2px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .day-right { text-align: right; }
+  .surgery-date { font-size: 11px; color: var(--text-faint); font-family: 'DM Mono', monospace; }
+  .pmm-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.3);
+    color: var(--green); font-size: 10px; font-weight: 600;
+    padding: 3px 8px; border-radius: 20px; margin-top: 4px;
+    letter-spacing: 0.05em;
+  }
+  .pmm-badge.alert { background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.3); color: var(--red); }
+
+  /* Section heading */
+  .section-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text-faint);
+    margin: 20px 0 10px;
+  }
+
+  /* Add entry button */
+  .add-btn {
+    width: 100%;
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: 14px;
+    padding: 14px;
+    color: var(--text-dim);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; gap-8px;
+    font-family: 'DM Sans', sans-serif;
+    gap: 8px;
+  }
+  .add-btn:hover { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+
+  /* Entry card */
+  .entry-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .entry-card:hover { border-color: var(--border-strong); }
+  .entry-card.has-positive { border-color: rgba(74,222,128,0.2); }
+  .entry-header {
+    padding: 12px 14px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    cursor: pointer;
+  }
+  .entry-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .entry-time { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-dim); }
+  .entry-by { font-size: 12px; font-weight: 600; color: var(--text); }
+  .entry-day { font-size: 11px; color: var(--text-faint); font-family: 'DM Mono', monospace; }
+  .badge {
+    display: inline-flex; align-items: center;
+    font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 10px;
+    letter-spacing: 0.04em;
+  }
+  .badge-green { background: rgba(74,222,128,0.12); color: var(--green); border: 1px solid rgba(74,222,128,0.25); }
+  .badge-amber { background: rgba(245,166,35,0.12); color: var(--amber); border: 1px solid rgba(245,166,35,0.25); }
+  .badge-red { background: rgba(248,113,113,0.12); color: var(--red); border: 1px solid rgba(248,113,113,0.25); }
+  .badge-blue { background: rgba(96,165,250,0.12); color: var(--blue); border: 1px solid rgba(96,165,250,0.25); }
+  .badge-dim { background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border); }
+  .entry-expand-icon { color: var(--text-faint); font-size: 12px; transition: transform 0.2s; flex-shrink: 0; margin-top: 2px; }
+  .entry-expand-icon.open { transform: rotate(180deg); }
+  .entry-body {
+    border-top: 1px solid var(--border);
+    padding: 12px 14px;
+    display: none;
+    animation: fadeIn 0.15s ease;
+  }
+  .entry-body.open { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+  .entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .entry-field label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-faint); display: block; margin-bottom: 3px; }
+  .entry-field value { font-size: 12px; color: var(--text); }
+  .entry-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .entry-notes { font-size: 12px; color: var(--text-dim); margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-style: italic; line-height: 1.5; }
+  .entry-delete {
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end;
+  }
+  .delete-btn { background: none; border: 1px solid rgba(248,113,113,0.2); color: rgba(248,113,113,0.5); font-size: 10px; padding: 4px 10px; border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .delete-btn:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+
+  /* Date divider */
+  .date-divider {
+    display: flex; align-items: center; gap: 10px;
+    margin: 16px 0 10px;
+  }
+  .date-divider-text { font-family: 'Fraunces', serif; font-size: 13px; font-weight: 500; color: var(--text-dim); white-space: nowrap; }
+  .date-divider-sub { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--text-faint); }
+  .date-divider-line { flex: 1; height: 1px; background: var(--border); }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 48px 24px; }
+  .empty-paw { font-size: 40px; margin-bottom: 12px; opacity: 0.3; }
+  .empty h3 { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 300; color: var(--text-dim); margin-bottom: 6px; }
+  .empty p { font-size: 12px; color: var(--text-faint); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    display: none; align-items: flex-end; justify-content: center;
+    padding: 0;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px 20px 0 0;
+    width: 100%; max-width: 480px;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 20px 20px 32px;
+    animation: slideUp 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle { width: 36px; height: 4px; background: var(--border-strong); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 500; margin-bottom: 4px; }
+  .modal-sub { font-size: 12px; color: var(--text-dim); margin-bottom: 20px; }
+  .form-section { margin-bottom: 16px; }
+  .form-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-faint); display: block; margin-bottom: 8px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .form-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    width: 100%;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+  .form-input:focus { outline: none; border-color: var(--green); }
+  .form-input option { background: var(--surface2); }
+  .form-textarea { resize: none; height: 72px; line-height: 1.5; }
+
+  /* Pain selector */
+  .pain-options { display: flex; flex-direction: column; gap: 6px; }
+  .pain-opt {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .pain-opt:hover { border-color: var(--border-strong); }
+  .pain-opt.selected-none { border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.06); }
+  .pain-opt.selected-faint { border-color: rgba(245,166,35,0.4); background: rgba(245,166,35,0.06); }
+  .pain-opt.selected-definite { border-color: rgba(96,165,250,0.4); background: rgba(96,165,250,0.06); }
+  .pain-opt.selected-strong { border-color: rgba(74,222,128,0.4); background: rgba(74,222,128,0.06); }
+  .pain-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .pain-opt-label { font-size: 13px; font-weight: 500; }
+  .pain-opt-sub { font-size: 11px; color: var(--text-dim); margin-left: auto; }
+
+  /* Tags */
+  .tags-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tag-btn:hover { border-color: var(--border-strong); color: var(--text); }
+  .tag-btn.active { background: var(--green-dim); border-color: var(--green-border); color: var(--green); font-weight: 600; }
+
+  /* Submit */
+  .submit-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #4ade80 0%, #16a34a 100%);
+    color: #0c0f0c;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: opacity 0.15s, transform 0.1s;
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: 0.02em;
+  }
+  .submit-btn:hover { opacity: 0.9; }
+  .submit-btn:active { transform: scale(0.99); }
+  .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Summary strip */
+  .summary-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 8px; margin-bottom: 16px;
+  }
+  .summary-tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .summary-num { font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 500; color: var(--text); }
+  .summary-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); margin-top: 2px; }
+  .summary-tile.highlight { border-color: var(--green-border); background: var(--green-dim); }
+  .summary-tile.highlight .summary-num { color: var(--green); }
+
+  /* Loading */
+  .loading { text-align: center; padding: 48px; }
+  .spinner { width: 28px; height: 28px; border: 2px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--green-border);
+    color: var(--green);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 300;
+    opacity: 0;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(12,15,12,0.95);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1; padding: 10px 0 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer; background: none; border: none;
+    color: var(--text-faint);
+    font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    font-family: 'DM Sans', sans-serif;
+    transition: color 0.15s;
+  }
+  .nav-btn.active { color: var(--green); }
+  .nav-btn svg { width: 18px; height: 18px; }
+
+  /* Trend view */
+  .trend-bar-wrap { display: flex; align-items: flex-end; gap: 3px; height: 48px; margin-bottom: 4px; }
+  .trend-bar { flex: 1; border-radius: 3px 3px 0 0; min-height: 2px; transition: height 0.3s; }
+  .trend-labels { display: flex; gap: 3px; }
+  .trend-label { flex: 1; text-align: center; font-size: 8px; color: var(--text-faint); font-family: 'DM Mono', monospace; }
+
+  /* Milestones */
+  .milestone { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .milestone:last-child { border: none; }
+  .milestone-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+  .milestone-text { font-size: 12px; color: var(--text); }
+  .milestone-sub { font-size: 11px; color: var(--text-dim); margin-top: 1px; }
+
+  @media (prefers-color-scheme: light) {
+    /* Keep dark — this is intentional for a clinical monitoring app */
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-paw">🐾</div>
+      <div class="logo-text">
+        <h1>Dash's Recovery</h1>
+        <p id="headerSub">Post-surgery log</p>
+      </div>
+    </div>
+    <button class="header-btn" onclick="openModal()">+ Add Entry</button>
+  </div>
+</header>
+
+<main class="main" id="mainContent">
+  <div class="loading">
+    <div class="spinner"></div>
+    <p style="font-size:12px;color:var(--text-faint)">Loading entries…</p>
+  </div>
+</main>
+
+<!-- Add Entry Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">New Observation</div>
+    <div class="modal-sub" id="modalSub">Recording for today</div>
+
+    <!-- Who & when -->
+    <div class="form-section">
+      <label class="form-label">Logged by</label>
+      <div class="form-row">
+        <input class="form-input" id="fLoggedBy" placeholder="Your name" type="text" autocomplete="off">
+        <input class="form-input" id="fDate" type="date">
+      </div>
+      <div style="margin-top:8px">
+        <input class="form-input" id="fTime" type="time">
+      </div>
+    </div>
+
+    <!-- Deep pain left -->
+    <div class="form-section">
+      <label class="form-label">Deep Pain Response — Left Leg</label>
+      <div class="pain-options" id="painLeft">
+        <div class="pain-opt" data-val="none" onclick="selectPain('left','none',this)">
+          <span class="pain-dot" style="background:var(--red)"></span>
+          <span class="pain-opt-label">None detected</span>
+          <span class="pain-opt-sub">No brain response</span>
+        </div>
+        <div class="pain-opt" data-val="faint" onclick="selectPain('left','faint',this)">
+          <span class="pain-dot" style="background:var(--amber)"></span>
+          <span class="pain-opt-label">Faint flicker</span>
+          <span class="pain-opt-sub">Possible response</span>
+        </div>
+        <div class="pain-opt" data-val="definite" onclick="selectPain('left','definite',this)">
+          <span class="pain-dot" style="background:var(--blue)"></span>
+          <span class="pain-opt-label">Definite response</span>
+          <span class="pain-opt-sub">Clear brain reaction</span>
+        </div>
+        <div class="pain-opt" data-val="strong" onclick="selectPain('left','strong',this)">
+          <span class="pain-dot" style="background:var(--green)"></span>
+          <span class="pain-opt-label">Strong response</span>
+          <span class="pain-opt-sub">Unmistakable</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Deep pain right -->
+    <div class="form-section">
+      <label class="form-label">Deep Pain Response — Right Leg</label>
+      <div class="pain-options" id="painRight">
+        <div class="pain-opt" data-val="none" onclick="selectPain('right','none',this)">
+          <span class="pain-dot" style="background:var(--red)"></span>
+          <span class="pain-opt-label">None detected</span>
+          <span class="pain-opt-sub">No brain response</span>
+        </div>
+        <div class="pain-opt" data-val="faint" onclick="selectPain('right','faint',this)">
+          <span class="pain-dot" style="background:var(--amber)"></span>
+          <span class="pain-opt-label">Faint flicker</span>
+          <span class="pain-opt-sub">Possible response</span>
+        </div>
+        <div class="pain-opt" data-val="definite" onclick="selectPain('right','definite',this)">
+          <span class="pain-dot" style="background:var(--blue)"></span>
+          <span class="pain-opt-label">Definite response</span>
+          <span class="pain-opt-sub">Clear brain reaction</span>
+        </div>
+        <div class="pain-opt" data-val="strong" onclick="selectPain('right','strong',this)">
+          <span class="pain-dot" style="background:var(--green)"></span>
+          <span class="pain-opt-label">Strong response</span>
+          <span class="pain-opt-sub">Unmistakable</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Other signs -->
+    <div class="form-section">
+      <label class="form-label">Other Signs</label>
+      <div class="form-row">
+        <select class="form-input" id="fTail">
+          <option value="">Tail movement…</option>
+          <option value="none">No movement</option>
+          <option value="twitch">Possible twitch</option>
+          <option value="definite">Definite wag</option>
+          <option value="strong">Strong movement</option>
+        </select>
+        <select class="form-input" id="fBladder">
+          <option value="">Bladder control…</option>
+          <option value="manual">Manual only</option>
+          <option value="aware">Some awareness</option>
+          <option value="partial">Partial control</option>
+          <option value="good">Good control</option>
+        </select>
+      </div>
+      <div style="margin-top:8px">
+        <select class="form-input" id="fMood">
+          <option value="">Mood & comfort…</option>
+          <option value="low">😔 Low</option>
+          <option value="neutral">😐 Neutral</option>
+          <option value="good">🙂 Good</option>
+          <option value="great">😄 Great</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Tags -->
+    <div class="form-section">
+      <label class="form-label">Observations & Events</label>
+      <div class="tags-grid" id="tagsGrid">
+        <button class="tag-btn" onclick="toggleTag(this,'Ate well')">Ate well</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Refused food')">Refused food</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Paddling motion')">Paddling motion</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Leg twitch')">Leg twitch</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Alert & engaged')">Alert & engaged</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Restless')">Restless</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Comfortable')">Comfortable</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Vocalised pain')">Vocalised pain</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Acupuncture')">Acupuncture</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Hydrotherapy')">Hydrotherapy</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Physio')">Physio</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Vet visit')">Vet visit</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Medication')">Medication</button>
+        <button class="tag-btn" onclick="toggleTag(this,'Repositioned')">Repositioned</button>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="form-section">
+      <label class="form-label">Notes</label>
+      <textarea class="form-input form-textarea" id="fNotes" placeholder="Any other observations, behaviours, or things to flag for the vet…"></textarea>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="submitEntry()">Save Observation</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, getDocs, deleteDoc, doc,
+  query, orderBy, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCwSS33uIN8cNZDLx6k12KZ4ocCROEEok0",
+  authDomain: "dash-recovery-log.firebaseapp.com",
+  projectId: "dash-recovery-log",
+  storageBucket: "dash-recovery-log.firebasestorage.app",
+  messagingSenderId: "512410819554",
+  appId: "1:512410819554:web:08b411879157d3bc4c37bb",
+  measurementId: "G-4G3DEM8M70"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const COLLECTION = "entries";
+
+// ── Surgery date ──────────────────────────────────────────────
+const SURGERY = new Date("2026-04-26T18:00:00");
+
+function daysSinceSurgery(date) {
+  const d = date ? new Date(date + "T12:00:00") : new Date();
+  return Math.max(0, Math.round((d - SURGERY) / 86400000));
+}
+
+function todayStr() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function nowTimeStr() {
+  return new Date().toTimeString().slice(0, 5);
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr + "T12:00:00");
+  const today = todayStr();
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yStr = yesterday.toISOString().split("T")[0];
+  if (dateStr === today) return "Today";
+  if (dateStr === yStr) return "Yesterday";
+  return d.toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short" });
+}
+
+// ── State ─────────────────────────────────────────────────────
+let entries = [];
+let painLeft = "";
+let painRight = "";
+let activeTags = [];
+let currentView = "log";
+
+// ── Init form defaults ────────────────────────────────────────
+window.initForm = function() {
+  document.getElementById("fDate").value = todayStr();
+  document.getElementById("fTime").value = nowTimeStr();
+  document.getElementById("fLoggedBy").value = "";
+  document.getElementById("fNotes").value = "";
+  painLeft = "";
+  painRight = "";
+  activeTags = [];
+  document.querySelectorAll(".pain-opt").forEach(e => {
+    e.className = "pain-opt";
+  });
+  document.querySelectorAll(".tag-btn").forEach(e => e.classList.remove("active"));
+  document.getElementById("fTail").value = "";
+  document.getElementById("fBladder").value = "";
+  document.getElementById("fMood").value = "";
+  document.getElementById("modalSub").textContent =
+    `Day ${daysSinceSurgery()} post-surgery`;
+}
+
+// ── Pain selector ─────────────────────────────────────────────
+window.selectPain = function(side, val, el) {
+  const container = document.getElementById(side === "left" ? "painLeft" : "painRight");
+  container.querySelectorAll(".pain-opt").forEach(e => e.className = "pain-opt");
+  const cls = { none: "selected-none", faint: "selected-faint", definite: "selected-definite", strong: "selected-strong" };
+  el.classList.add(cls[val]);
+  if (side === "left") painLeft = val;
+  else painRight = val;
+}
+
+// ── Tag toggle ────────────────────────────────────────────────
+window.toggleTag = function(el, tag) {
+  el.classList.toggle("active");
+  if (activeTags.includes(tag)) activeTags = activeTags.filter(t => t !== tag);
+  else activeTags.push(tag);
+}
+
+// ── Modal ─────────────────────────────────────────────────────
+window.openModal = function() {
+  initForm();
+  document.getElementById("modalOverlay").classList.add("open");
+  setTimeout(() => document.getElementById("fLoggedBy").focus(), 300);
+}
+
+window.closeModal = function() {
+  document.getElementById("modalOverlay").classList.remove("open");
+}
+
+window.handleOverlayClick = function(e) {
+  if (e.target === document.getElementById("modalOverlay")) closeModal();
+}
+
+// ── Submit ────────────────────────────────────────────────────
+window.submitEntry = async function() {
+  const loggedBy = document.getElementById("fLoggedBy").value.trim();
+  const date = document.getElementById("fDate").value;
+  const time = document.getElementById("fTime").value;
+
+  if (!loggedBy || !date) {
+    showToast("Please enter your name and date");
+    return;
+  }
+
+  const btn = document.getElementById("submitBtn");
+  btn.disabled = true;
+  btn.textContent = "Saving…";
+
+  try {
+    const entry = {
+      loggedBy,
+      date,
+      time,
+      deepPainLeft: painLeft,
+      deepPainRight: painRight,
+      tailMovement: document.getElementById("fTail").value,
+      bladderControl: document.getElementById("fBladder").value,
+      mood: document.getElementById("fMood").value,
+      tags: [...activeTags],
+      notes: document.getElementById("fNotes").value.trim(),
+      createdAt: serverTimestamp(),
+      dayPostOp: daysSinceSurgery(date)
+    };
+
+    const docRef = await addDoc(collection(db, COLLECTION), entry);
+    entry.id = docRef.id;
+    entries.unshift(entry);
+    closeModal();
+    renderView();
+    showToast("✓ Entry saved");
+  } catch (err) {
+    console.error(err);
+    showToast("Error saving — check connection");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Save Observation";
+  }
+}
+
+// ── Delete ────────────────────────────────────────────────────
+window.deleteEntry = async function(id) {
+  if (!confirm("Delete this entry?")) return;
+  try {
+    await deleteDoc(doc(db, COLLECTION, id));
+    entries = entries.filter(e => e.id !== id);
+    renderView();
+    showToast("Entry deleted");
+  } catch(err) {
+    showToast("Error deleting entry");
+  }
+}
+
+// ── Toast ─────────────────────────────────────────────────────
+window.showToast = function(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+// ── Toggle expand ─────────────────────────────────────────────
+window.toggleEntry = function(id) {
+  const body = document.getElementById("body-" + id);
+  const icon = document.getElementById("icon-" + id);
+  if (!body) return;
+  body.classList.toggle("open");
+  icon.classList.toggle("open");
+}
+
+// ── Nav ───────────────────────────────────────────────────────
+window.setView = function(view) {
+  currentView = view;
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("nav-" + view).classList.add("active");
+  renderView();
+}
+
+// ── Pain label helpers ────────────────────────────────────────
+function painLabel(val) {
+  return { none: "None", faint: "Faint flicker", definite: "Definite", strong: "Strong", "": "—" }[val] || val;
+}
+
+function painBadgeClass(val) {
+  return { none: "badge-red", faint: "badge-amber", definite: "badge-blue", strong: "badge-green", "": "badge-dim" }[val] || "badge-dim";
+}
+
+function tailLabel(val) {
+  return { none: "No movement", twitch: "Possible twitch", definite: "Definite wag", strong: "Strong", "": "—" }[val] || val;
+}
+
+function bladderLabel(val) {
+  return { manual: "Manual only", aware: "Some awareness", partial: "Partial control", good: "Good control", "": "—" }[val] || val;
+}
+
+function moodLabel(val) {
+  return { low: "😔 Low", neutral: "😐 Neutral", good: "🙂 Good", great: "😄 Great", "": "—" }[val] || val;
+}
+
+function hasPosResponse(e) {
+  return (e.deepPainLeft && e.deepPainLeft !== "none") ||
+         (e.deepPainRight && e.deepPainRight !== "none");
+}
+
+// ── Render ────────────────────────────────────────────────────
+function renderView() {
+  if (currentView === "log") renderLog();
+  else if (currentView === "summary") renderSummary();
+  else if (currentView === "milestones") renderMilestones();
+}
+
+function renderLog() {
+  const el = document.getElementById("mainContent");
+
+  // Update header sub
+  document.getElementById("headerSub").textContent =
+    `Day ${daysSinceSurgery()} post-surgery`;
+
+  if (entries.length === 0) {
+    el.innerHTML = `
+      <div class="day-banner">
+        <div>
+          <div class="day-count">${daysSinceSurgery()}</div>
+          <div class="day-label">Days Post-Op</div>
+        </div>
+        <div class="day-right">
+          <div class="surgery-date">Surgery: 26 Apr 2026</div>
+          <div class="pmm-badge">No PMM signs</div>
+        </div>
+      </div>
+      <div class="empty">
+        <div class="empty-paw">🐾</div>
+        <h3>No entries yet</h3>
+        <p>Tap <strong style="color:var(--green)">+ Add Entry</strong> to log Dash's first observation.</p>
+      </div>`;
+    return;
+  }
+
+  // Check for any positive pain response
+  const anyPositive = entries.some(hasPosResponse);
+  const lastPositive = entries.find(hasPosResponse);
+  const lastPositiveDay = lastPositive ? lastPositive.dayPostOp : null;
+
+  // PMM indicator — alert if front leg issues reported in notes
+  const pmm = entries.slice(0, 5).some(e =>
+    e.notes && /front leg|breathing|respiratory|distress|ascending/i.test(e.notes)
+  );
+
+  let html = `
+    <div class="day-banner">
+      <div>
+        <div class="day-count">${daysSinceSurgery()}</div>
+        <div class="day-label">Days Post-Op</div>
+      </div>
+      <div class="day-right">
+        <div class="surgery-date">Surgery: 26 Apr 2026</div>
+        <div class="pmm-badge ${pmm ? 'alert' : ''}">
+          ${pmm ? '⚠ Check notes' : 'No PMM signs'}
+        </div>
+        ${anyPositive ? `<div class="pmm-badge" style="margin-top:4px">🟢 Pain response Day ${lastPositiveDay}</div>` : ''}
+      </div>
+    </div>
+    <button class="add-btn" onclick="openModal()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add new observation
+    </button>`;
+
+  // Group by date
+  const grouped = {};
+  entries.forEach(e => {
+    if (!grouped[e.date]) grouped[e.date] = [];
+    grouped[e.date].push(e);
+  });
+
+  const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+  sortedDates.forEach(date => {
+    const dayNum = daysSinceSurgery(date);
+    html += `
+      <div class="date-divider">
+        <span class="date-divider-text">${formatDate(date)}</span>
+        <span class="date-divider-sub">Day ${dayNum}</span>
+        <div class="date-divider-line"></div>
+      </div>`;
+
+    grouped[date].sort((a, b) => (b.time || "").localeCompare(a.time || "")).forEach(entry => {
+      const pos = hasPosResponse(entry);
+      const safeId = entry.id.replace(/[^a-zA-Z0-9]/g, "");
+
+      let badges = "";
+      if (entry.deepPainLeft && entry.deepPainLeft !== "none") {
+        badges += `<span class="badge ${painBadgeClass(entry.deepPainLeft)}">Pain L: ${painLabel(entry.deepPainLeft)}</span>`;
+      }
+      if (entry.deepPainRight && entry.deepPainRight !== "none") {
+        badges += `<span class="badge ${painBadgeClass(entry.deepPainRight)}">Pain R: ${painLabel(entry.deepPainRight)}</span>`;
+      }
+      if (!entry.deepPainLeft && !entry.deepPainRight) {
+        badges += `<span class="badge badge-dim">No pain recorded</span>`;
+      }
+      if (entry.tags && entry.tags.includes("Acupuncture")) badges += `<span class="badge badge-dim">🪡 Acupuncture</span>`;
+      if (entry.tags && entry.tags.includes("Hydrotherapy")) badges += `<span class="badge badge-dim">💧 Hydro</span>`;
+
+      let expandedHtml = `
+        <div class="entry-grid">
+          <div class="entry-field"><label>Deep Pain Left</label><span class="badge ${painBadgeClass(entry.deepPainLeft)}">${painLabel(entry.deepPainLeft)}</span></div>
+          <div class="entry-field"><label>Deep Pain Right</label><span class="badge ${painBadgeClass(entry.deepPainRight)}">${painLabel(entry.deepPainRight)}</span></div>
+          <div class="entry-field"><label>Tail Movement</label><value>${tailLabel(entry.tailMovement)}</value></div>
+          <div class="entry-field"><label>Bladder</label><value>${bladderLabel(entry.bladderControl)}</value></div>
+          ${entry.mood ? `<div class="entry-field"><label>Mood</label><value>${moodLabel(entry.mood)}</value></div>` : ""}
+        </div>`;
+
+      if (entry.tags && entry.tags.length > 0) {
+        expandedHtml += `<div class="entry-tags">${entry.tags.map(t => `<span class="badge badge-dim">${t}</span>`).join("")}</div>`;
+      }
+      if (entry.notes) {
+        expandedHtml += `<div class="entry-notes">"${entry.notes}"</div>`;
+      }
+      expandedHtml += `<div class="entry-delete"><button class="delete-btn" onclick="deleteEntry('${entry.id}')">Delete entry</button></div>`;
+
+      html += `
+        <div class="entry-card ${pos ? 'has-positive' : ''}">
+          <div class="entry-header" onclick="toggleEntry('${safeId}')">
+            <div>
+              <div class="entry-meta">
+                <span class="entry-time">${entry.time || "—"}</span>
+                <span class="entry-by">${entry.loggedBy}</span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">${badges}</div>
+            </div>
+            <span class="entry-expand-icon" id="icon-${safeId}">▾</span>
+          </div>
+          <div class="entry-body" id="body-${safeId}">
+            ${expandedHtml}
+          </div>
+        </div>`;
+    });
+  });
+
+  el.innerHTML = html;
+}
+
+function renderSummary() {
+  const el = document.getElementById("mainContent");
+  const total = entries.length;
+  const days = new Set(entries.map(e => e.date)).size;
+  const anyPos = entries.some(hasPosResponse);
+  const lastPos = entries.find(hasPosResponse);
+
+  // Therapy counts
+  const acu = entries.filter(e => e.tags?.includes("Acupuncture")).length;
+  const hydro = entries.filter(e => e.tags?.includes("Hydrotherapy")).length;
+  const physio = entries.filter(e => e.tags?.includes("Physio")).length;
+
+  // Pain trend — last 14 days
+  const trendDays = 14;
+  const trendData = [];
+  for (let i = trendDays - 1; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().split("T")[0];
+    const dayEntries = entries.filter(e => e.date === ds);
+    let score = 0;
+    if (dayEntries.length > 0) {
+      const best = dayEntries.reduce((best, e) => {
+        const s = Math.max(
+          painScore(e.deepPainLeft),
+          painScore(e.deepPainRight)
+        );
+        return s > best ? s : best;
+      }, 0);
+      score = best;
+    }
+    trendData.push({ date: ds, score, hasData: dayEntries.length > 0 });
+  }
+
+  const maxScore = Math.max(...trendData.map(d => d.score), 1);
+
+  const barColors = {0: "var(--border)", 1: "var(--red)", 2: "var(--amber)", 3: "var(--blue)", 4: "var(--green)"};
+
+  let barsHtml = trendData.map(d => {
+    const h = d.hasData ? Math.round((d.score / maxScore) * 44) + 4 : 2;
+    return `<div class="trend-bar" style="background:${barColors[d.score]};height:${h}px" title="${d.date}"></div>`;
+  }).join("");
+
+  let labelsHtml = trendData.map((d, i) => {
+    const show = i === 0 || i === 6 || i === 13;
+    return `<div class="trend-label">${show ? "D"+daysSinceSurgery(d.date) : ""}</div>`;
+  }).join("");
+
+  el.innerHTML = `
+    <div class="day-banner" style="margin-bottom:16px">
+      <div>
+        <div class="day-count">${daysSinceSurgery()}</div>
+        <div class="day-label">Days Post-Op</div>
+      </div>
+      <div class="day-right">
+        <div class="surgery-date">Surgery: 26 Apr 2026</div>
+        <div class="pmm-badge">Two-week window: Day 14</div>
+      </div>
+    </div>
+
+    <div class="summary-strip">
+      <div class="summary-tile">
+        <div class="summary-num">${total}</div>
+        <div class="summary-lbl">Entries</div>
+      </div>
+      <div class="summary-tile">
+        <div class="summary-num">${days}</div>
+        <div class="summary-lbl">Days logged</div>
+      </div>
+      <div class="summary-tile ${anyPos ? 'highlight' : ''}">
+        <div class="summary-num">${anyPos ? "✓" : "—"}</div>
+        <div class="summary-lbl">Pain resp.</div>
+      </div>
+      <div class="summary-tile">
+        <div class="summary-num">${lastPos ? "D"+lastPos.dayPostOp : "—"}</div>
+        <div class="summary-lbl">Last positive</div>
+      </div>
+    </div>
+
+    <p class="section-label">Pain Response Trend (14 days)</p>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 12px 10px">
+      <div class="trend-bar-wrap">${barsHtml}</div>
+      <div class="trend-labels">${labelsHtml}</div>
+      <div style="display:flex;gap:12px;margin-top:10px;flex-wrap:wrap">
+        ${Object.entries({4:"Strong",3:"Definite",2:"Faint",1:"None det.",0:"No data"}).map(([k,v])=>
+          `<span style="font-size:9px;color:var(--text-faint);display:flex;align-items:center;gap:4px">
+            <span style="width:8px;height:8px;border-radius:2px;background:${barColors[k]};display:inline-block"></span>${v}
+          </span>`
+        ).join("")}
+      </div>
+    </div>
+
+    <p class="section-label">Therapy Sessions</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px">
+      ${[["🪡","Acupuncture",acu],["💧","Hydrotherapy",hydro],["🦾","Physio",physio]].map(([icon,label,count])=>`
+        <div class="summary-tile">
+          <div style="font-size:20px;margin-bottom:4px">${icon}</div>
+          <div class="summary-num">${count}</div>
+          <div class="summary-lbl">${label}</div>
+        </div>`).join("")}
+    </div>
+
+    <div style="background:rgba(245,166,35,0.05);border:1px solid rgba(245,166,35,0.15);border-radius:12px;padding:12px 14px">
+      <p style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:rgba(245,166,35,.6);margin-bottom:8px">Key Prognostic Windows</p>
+      <p style="font-size:12px;color:var(--text-dim);line-height:1.6">
+        <strong style="color:var(--amber)">Day 14</strong> — First pain response checkpoint. Return within 2 weeks = 66.7% recovery rate.<br>
+        <strong style="color:var(--amber)">Day 42</strong> — Most dramatic improvement expected by weeks 6–8.<br>
+        <strong style="color:var(--amber)">Day 84</strong> — Outer window. Some dogs take up to 9 months.
+      </p>
+    </div>`;
+}
+
+function painScore(val) {
+  return { strong: 4, definite: 3, faint: 2, none: 1, "": 0 }[val] || 0;
+}
+
+function renderMilestones() {
+  const el = document.getElementById("mainContent");
+
+  const milestones = [
+    { key: "pmm_clear", label: "No PMM signs", sub: "Alert, eating, front legs strong. The most critical first week concern.", achieved: true, color: "var(--green)" },
+    { key: "pain_any", label: "Any deep pain response", sub: "The single most important recovery signal — even a faint flicker counts.", achieved: entries.some(hasPosResponse), color: "var(--green)" },
+    { key: "tail_any", label: "Tail movement detected", sub: "Voluntary tail movement — first sign of nerve signal returning.", achieved: entries.some(e => e.tailMovement && e.tailMovement !== "none"), color: "var(--blue)" },
+    { key: "bladder_aware", label: "Bladder awareness", sub: "Any sign Dash registers needing to urinate.", achieved: entries.some(e => e.bladderControl && e.bladderControl !== "manual"), color: "var(--blue)" },
+    { key: "acu_started", label: "Acupuncture started", sub: "Electroacupuncture protocol commenced. Research shows improved outcomes.", achieved: entries.some(e => e.tags?.includes("Acupuncture")), color: "var(--amber)" },
+    { key: "hydro_started", label: "Hydrotherapy started", sub: "Underwater treadmill sessions improve ambulation outcomes measurably.", achieved: entries.some(e => e.tags?.includes("Hydrotherapy")), color: "var(--amber)" },
+    { key: "pain_definite", label: "Definite pain response", sub: "Consistent, clear brain response to deep toe pinch — not just reflex.", achieved: entries.some(e => e.deepPainLeft === "definite" || e.deepPainLeft === "strong" || e.deepPainRight === "definite" || e.deepPainRight === "strong"), color: "var(--green)" },
+    { key: "pain_strong", label: "Strong pain response", sub: "Unmistakable, repeated response. Prognosis significantly improves.", achieved: entries.some(e => e.deepPainLeft === "strong" || e.deepPainRight === "strong"), color: "var(--green)" },
+    { key: "bladder_partial", label: "Partial bladder control", sub: "Some voluntary control returning.", achieved: entries.some(e => e.bladderControl === "partial" || e.bladderControl === "good"), color: "var(--green)" },
+  ];
+
+  const achieved = milestones.filter(m => m.achieved).length;
+
+  let html = `
+    <div class="day-banner">
+      <div>
+        <div class="day-count">${achieved}</div>
+        <div class="day-label">Milestones reached</div>
+      </div>
+      <div class="day-right">
+        <div class="surgery-date">${milestones.length} total milestones</div>
+        <div class="pmm-badge">${Math.round(achieved/milestones.length*100)}% complete</div>
+      </div>
+    </div>
+    <p class="section-label">Recovery Milestones</p>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:4px 14px">`;
+
+  milestones.forEach(m => {
+    html += `
+      <div class="milestone">
+        <div class="milestone-dot" style="background:${m.achieved ? m.color : 'var(--border-strong)'}; ${m.achieved ? `box-shadow: 0 0 6px ${m.color}66` : ''}"></div>
+        <div>
+          <div class="milestone-text" style="color:${m.achieved ? 'var(--text)' : 'var(--text-faint)'};${m.achieved ? '' : 'opacity:0.6'}">
+            ${m.achieved ? "✓ " : ""}${m.label}
+          </div>
+          <div class="milestone-sub">${m.sub}</div>
+        </div>
+      </div>`;
+  });
+
+  html += `</div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:12px">
+      <p style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-faint);margin-bottom:8px">PMM Warning Signs</p>
+      <p style="font-size:12px;color:var(--text-dim);line-height:1.7">
+        If you observe any of the following, call the vet immediately:<br>
+        <span style="color:var(--red)">• Any front leg weakness or wobbling</span><br>
+        <span style="color:var(--red)">• Laboured or unusual breathing</span><br>
+        <span style="color:var(--red)">• Escalating distress or vocalisation</span><br>
+        <span style="color:var(--red)">• Fever or loss of front reflexes</span>
+      </p>
+    </div>`;
+
+  el.innerHTML = html;
+}
+
+// ── Load entries ──────────────────────────────────────────────
+async function loadEntries() {
+  try {
+    const q = query(collection(db, COLLECTION), orderBy("date", "desc"), orderBy("time", "desc"));
+    const snap = await getDocs(q);
+    entries = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderView();
+  } catch (err) {
+    console.error(err);
+    document.getElementById("mainContent").innerHTML = `
+      <div class="empty">
+        <div class="empty-paw">⚠</div>
+        <h3>Could not load entries</h3>
+        <p>Check your connection or Firestore rules.</p>
+        <p style="font-size:10px;color:var(--text-faint);margin-top:8px">${err.message}</p>
+      </div>`;
+  }
+}
+
+loadEntries();
+</script>
+
+<!-- Bottom nav -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-log" onclick="setView('log')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+    </svg>
+    Log
+  </button>
+  <button class="nav-btn" id="nav-summary" onclick="setView('summary')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>
+    Summary
+  </button>
+  <button class="nav-btn" id="nav-milestones" onclick="setView('milestones')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+    </svg>
+    Milestones
+  </button>
+</nav>
+
+</body>
+</html>
